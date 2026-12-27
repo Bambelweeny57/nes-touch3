@@ -1,7 +1,7 @@
 # nes-touch3 - working notes for Claude
 
 A **NES emulator** for a **Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5**: a small handheld with touch controls and real buttons.
-Set up 2026-12-28; the board is on order, nothing is written yet. General preferences, machines and workflow (branch + compare
+Set up 2026-12-27; the board comes on 2026-12-28. The emulator, menu and firmware are written; **nothing has run on the board yet**. General preferences, machines and workflow (branch + compare
 link, commit only when asked, tell before flashing) are in `~/.claude/CLAUDE.md`.
 
 As for `md-touch4` and `zx-touch7`: **write it all ourselves**, other emulators and docs only for reference, no copied cores.
@@ -25,12 +25,37 @@ boards) have one pin per switch and a common, for GND.
 - Free: 2, 3, 4, 5, 30, 31, 32, 33, 51, 52. Also 46-48, but they are on the SD card's supply. Not 34-36 (start-up, BOOT).
 - Needed: Up, Down, Left, Right, A, B, Select, Start and Menu, 9 in all. VBAT is on the header: keep it clear of button wires.
 
-## Plan
-- [ ] 6502 (2A03, no decimal mode) as a template with hooks, like `md-touch4/components/z80`; test with SingleStepTests' nes6502 set
-- [ ] PPU by scan line, then what games need of exact timing (sprite 0, mapper interrupts); APU; pad
-- [ ] Mappers by how many of the user's games use them: 0, 1, 2, 3, 4, 7 first. Battery saves as `.sav`
-- [ ] Runs on the PC first, with screenshots of all games, like `md-touch4/test/megadrive`
-- [ ] Board: display, touch, sound, card, menu, buttons. NTSC 60.0988 Hz, PAL 50.007 Hz; the LCD gives no clock, so sound keeps the time
+## State (2026-12-27)
+Done, and tested on the PC only: CPU, PPU, APU, 124 mappers, menu, touch controls. The firmware builds for both chip revisions.
+
+First day with the board, in this order:
+- [ ] Chip revision (`esptool chip_id`), then `tools/idf.ps1 [rev1|rev3]`. They have build folders of their own. The PC tools take the port from `PORT` (COM16 is md-touch4's)
+- [ ] Display: colours (blue/red, inverted), mirrored or not (`display_turn`), 80 MHz clean. The view's left is the panel's bottom, a guess: the
+      setting "Turn the screen" turns it, picture and touch together
+- [ ] `tools/link.py scan`: does reading the scan line work, how many Hz, which way. Then tearing: the picture is sent in the panel's own
+      line order on purpose. Sent just behind the scan at 60 Hz it need not tear. Now nothing is synchronised
+- [ ] Touch (FT6336 expected), sound, card (GPIO45 low = on), battery percent, buttons (`link.py wire PIN`)
+- [ ] Speed: the log every 5 s, `tools/profile.py`. The pictures are in PSRAM, the NES's own memory in internal RAM
+
+Not done: VRC7's FM sound (Lagrange Point), Bandai's serial EEPROM saves, FDS, a second pad, expansion audio by ear, the VS System's own palettes.
+Unknown mappers: 6, 8, 17 (copiers), 43, 51, 53, 56, 57, 83, 90, 105, 114, 117, 120, 142, 160, 163, 182, 187, 188, 222, 243, 244, 251, 254.
+If a new game cannot be used (unknown mapper), the one before is gone as well.
+
+## How it works
+- `components/cpu6502`: a template (hooks `CPU_READ`, `CPU_WRITE`, `CPU_EVENT`); every bus access at its cycle; interrupts polled one cycle early
+- `components/nes`: the PPU is drawn up to the present dot only when something looks or writes; `nes_schedule` says when something is due.
+  Mappers count their interrupts lazily (`cart.clock`, `cart.irq_at`). A frame ends after line 240. `nes.h` is all that `main` needs
+- `main/machine.c`: core 1. A timer keeps the time, corrected a little by the length of the sound queue. Three pictures, so it never waits for the LCD
+- `main/ui.c`: `show_task` sends a new picture (12.3 ms), then what is dirty in the layers (`gfx_take_dirty`) in pieces of 2.4 ms, so 60 Hz is kept.
+  "Large" is 384 x 315 by the PPA, about 40 a second at best
+- `main/display.c`: turns the picture in stripes in internal RAM, one is sent while the next is made. CS is ours, by hand
+
+## Tests (PC, Zig; results of 2026-12-27)
+- `test/cpu6502/run.py`: all 256 files pass (B is not compared, hung opcodes only partly)
+- `test/nes/roms.py`: 125 of 135. The others: ATX/LXA's magic number (3; the two test suites disagree), DMC DMA during reads (3), MMC3 of another
+  revision (2), power-up palette, open bus decay
+- `test/nes/all.py frames folder ... some=N sheet=name`: contact sheets. `CHECK=1`: a build that stops at undefined behaviour
+- `test/menu/run.py [picture.png]`: menu and touch controls, with screenshots. `docs/` pictures come from it (Solar Wars, free homebrew)
 
 ## Look (the user, 2026-12-28)
 - The same menu bar and ideas as zx-touch7 and md-touch4 (Games, Controls, Settings, Reset; a tap on the picture opens it; all of it
