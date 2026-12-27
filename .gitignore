@@ -1,0 +1,32 @@
+.pio/
+.vscode/
+__pycache__/
+build/
+# Games: copyrighted, kept locally
+/games/
+/roms/
+*.nes
+*.fds
+*.unf
+*.bin
+# Made by our own tools and needed for the build
+!/main/*.bin
+# Photos straight from a phone can hold the location they were taken at.
+# Cleaned and cropped copies for the README go in docs/
+images/
+videos/
+# Waveshare's schematic, demos and guides: not ours to publish
+docs/waveshare/
+# Generated from sdkconfig.defaults on the first build
+/sdkconfig
+/sdkconfig.*
+!/sdkconfig.defaults
+# Fetched by the ESP-IDF component manager (dependencies.lock pins them)
+managed_components/
+# Other people's test suites, fetched by our test scripts
+/test/*/data/
+# Anycubic Slicer Next drops printer certificates and an RSA private key next to models,
+# named with 32 hex digits: never commit them
+[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]
+# Slicer projects (.3mf) stay local
+*.3mf
