@@ -9,6 +9,7 @@ esp_err_t ui_init(i2c_master_bus_handle_t bus);         // after display_init
 void ui_start(void);                                    // after machine_init
 const char *ui_load(const char *path);                  // a game from the card. What is wrong, or NULL
 void ui_close_menu(void);
+void ui_switch_off(void);                 // as if PWR was held
 void ui_tap(int x, int y, int ms);                      // as if a finger touched there
 void ui_press(uint32_t buttons, int ms);                // PAD_ bits, BUTTON_MENU: as if real buttons were pressed
 const uint16_t *ui_picture(void);                       // a copy of the game's last picture, NES_W x NES_H

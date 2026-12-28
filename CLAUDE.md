@@ -16,7 +16,7 @@ Games are the user's own and are never committed. README screenshots: free homeb
   - Answers change at the rising edge: read with mode 2, 5 MHz. GSCAN (0x45): line number x 128, 0 to about 513, one line 32.4 us at 60 Hz
   - Refresh: about 58 Hz as it comes. B1 = B0 10, B5 = 20 02 00 04: 16643 us (NES 16639). B1 = 90 10, B5 = 1F 02 00 04: 19990 us
 - Sums at 16 bits a pixel: whole screen 30.7 ms (32 a second); NES 256 x 240 at 1:1 12.3 ms, so 60 frames a second fit, not enlarged.
-- Touch FT6336 on I2C (SDA 7, SCL 8), RST 29, INT 50. AXP2101 power chip on the same bus (battery, charging); PWR_KEY 49.
+- Touch FT6336 on I2C (SDA 7, SCL 8), RST 29, INT 50. AXP2101 power chip on the same bus (battery, charging); PWR_KEY 49 (the PWR button by a transistor).
 - Sound ES8311: MCLK 13, SCLK 12, LRCK 10, data out 9; amplifier NS4150B on 53: the same pins as md-touch4. Speaker 8 ohm 2 W, MX1.25.
 - microSD: CLK 43, CMD 44, D0-D3 39-42, supply from LDO 4: the same as md-touch4. Here GPIO45 switches the card's power (Q1).
 - PC cable: UART0 on 37/38, CH343P. BOOT 35.
@@ -32,7 +32,10 @@ boards) have one pin per switch and a common, for GND.
 ## State (2026-12-28)
 On the board: picture, colours, touch, sound and card confirmed by the user, no tearing seen. All button pins react when pulled low
 (`link.py wire PIN`); no real switches yet. Battery fitted and read right (AXP2101; the sign under the logo is as on
-the vgm-soundcard player: green, amber <= 30, red <= 12, a bolt, or USB without a battery). Charge current is the AXP2101's default, not set by us. 7 to 11 ms a frame of 16.6
+the vgm-soundcard player: green, amber <= 30, red <= 12, a bolt, or USB without a battery). Charge current: 200 mA
+to 4.2 V, as the chip comes (registers 62 = 08, 64 = 03; `link.py power` shows them all).
+PWR: held 1.5 s (GPIO 49, high = pressed) `switch_off` in `ui.c` saves, waits until it is let go, then AXP2101 register 10 bit 0. The chip
+itself switches off after 6 s, without saving. Off is off on USB too, and COM21 goes away; `link.py off` does the same. On: half a second. The user has tried both. 7 to 11 ms a frame of 16.6
 (Bubble Bobble, Castlevania 3, Lifeforce, 1942; the longest single one 14.3, just after loading).
 The user wants Sharp as the default picture. Tests for the LCD: `link.py scan`, and `clock`, `raw`, `pattern` in `main/link.c`.
 

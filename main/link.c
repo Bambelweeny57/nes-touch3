@@ -14,10 +14,13 @@
 //   clock n                the LCD's: 0: 80 MHz, 1: 40, 2: 20
 //   raw cmd n hex          to the LCD's chip, and n bytes of answer
 //   pattern [y]            each pixel tells its place
+//   power                  the power chip's 256 registers, and the level of the PWR button's pin
+//   off                    as if PWR was held
 //   scan                   how the LCD refreshes: a line of numbers, microseconds:line
 //   profile                where the game's core is, 20000 times (main/profile.h)
 // Anything wrong: @error why
 #include "link.h"
+#include "battery.h"
 #include "board.h"
 #include "buttons.h"
 #include "display.h"
@@ -27,6 +30,7 @@
 #include "settings.h"
 #include "storage.h"
 #include "ui.h"
+#include "driver/gpio.h"
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -181,6 +185,13 @@ static const char *command(const char *line)        // NULL: done, and answered
         uint16_t *p = (uint16_t *)buffer;
         for (int i = 0; i < VIEW_W * VIEW_H; i++) p[i] = line[7] ? i / VIEW_W : i % VIEW_W;
         display_picture(p, VIEW_W, 0, 0, VIEW_W, VIEW_H);
+    } else if (!strcmp(line, "off")) {
+        ui_switch_off();
+    } else if (!strcmp(line, "power")) {            // the power chip's registers, then the PWR button's pin
+        battery_registers(buffer);
+        buffer[256] = gpio_get_level(PIN_POWER_KEY);
+        send(buffer, 257);
+        return NULL;
     } else if (!strcmp(line, "scan")) {
         const int64_t t = esp_timer_get_time();
         size_t at = 0;
