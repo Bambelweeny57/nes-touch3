@@ -4,7 +4,7 @@
 
 **A NES emulator for a 3.5" touch screen, with on-screen controls and real buttons.**
 
-> **Not tried on the board yet.** The emulator runs and is tested on a PC, and the firmware builds, but the board has only just been ordered. How fast it runs there is not known.
+Games run at the console's full speed on the board, 60 frames a second (or 50 for European ones), in step with the screen so that the picture does not tear.
 
 | | |
 |---|---|
@@ -18,7 +18,7 @@ The firmware is for a Waveshare [ESP32-P4-WIFI6-Touch-LCD-3.5](https://docs.wave
 
 - The **6502**, the picture chip (PPU) and the sound chip (APU), for American and Japanese (60 Hz) and European (50 Hz) games.
 - **124 cartridge types** (iNES mappers), some with their extra sound channels.
-- The 256 x 240 picture pixel for pixel, between a touch cross and buttons; or larger, when you play with real buttons.
+- The 256 x 240 picture pixel for pixel, between a touch cross and buttons. When you play with real buttons it can be larger, up to the full screen, at 30 pictures a second.
 - **Games from the SD card**: put `.nes` files in a folder `games`. Touch the picture for the menu.
 - **Real buttons**, if you wire them to the pin header: see below.
 - Battery saves, kept next to the game as `.sav`.
@@ -41,7 +41,7 @@ Each button goes from its pin of the 2 x 16 header to GND (pins 3 and 31, for ex
 | Right | 5 | 15 | | A | 33 | 23 |
 | | | | | Menu | 51 | 20 |
 
-**Pin 12 is the battery's voltage**: keep button wires away from it. Pressing a button hides the touch controls; touching the screen brings them back. In the menu the cross moves, A or Start chooses, B goes back, Select jumps to the next letter in a list of games, and Menu opens and closes it.
+**Pin 12 is the battery's voltage**: keep button wires away from it. Pressing a button hides the touch controls; touching the screen brings them back. In the menu the cross moves, A or Start chooses, B goes back, Select jumps to the next letter in a list of games, and Menu opens and closes it. The pins have been tested on the board, but not yet with real switches.
 
 ## Building
 

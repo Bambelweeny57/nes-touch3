@@ -20,13 +20,14 @@ enum { CMD_SLEEP_OUT = 0x11, CMD_INVERT = 0x21, CMD_ON = 0x29, CMD_COLUMNS = 0x2
        CMD_MORE = 0x3c, CMD_ORDER = 0x36, CMD_SCAN_LINE = 0x45 };
 
 static const char *TAG = "display";
-static esp_lcd_panel_io_handle_t io, slow;  // slow: for reading
+static esp_lcd_panel_io_handle_t io, speeds[3], slow, sense;    // slow: commands before reading; sense: the answers
 static uint16_t *stripe[STRIPES];
 static SemaphoreHandle_t stripes_free, lock;
 static uint16_t *copy;
 
 // The panel's own settings (voltages, gamma), from Waveshare's demo: command, length, data
 static const uint8_t panel_setup[] = {
+    0x00, 0,                                // the first one is lost: the clock only now goes to its resting level
     0x3a, 1, 0x55,                          // RGB565
     0xf0, 1, 0xc3, 0xf0, 1, 0x96,           // unlock
     0xb4, 1, 0x01,
@@ -106,10 +107,17 @@ esp_err_t display_init(void)
         .cs_gpio_num = -1, .dc_gpio_num = PIN_LCD_DC, .spi_mode = 3, .pclk_hz = 80 * 1000 * 1000, .trans_queue_depth = STRIPES + 1,
         .on_color_trans_done = on_sent, .lcd_cmd_bits = 8, .lcd_param_bits = 8,
     };
-    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_spi(SPI2_HOST, &cfg, &io), TAG, "LCD");
-    cfg.pclk_hz = 10 * 1000 * 1000;
+    static const int mhz[3] = { 80, 40, 20 };
+    for (int i = 0; i < 3; i++) {
+        cfg.pclk_hz = mhz[i] * 1000 * 1000;
+        ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_spi(SPI2_HOST, &cfg, &speeds[i]), TAG, "LCD");
+    }
+    io = speeds[0];
+    cfg.pclk_hz = 5 * 1000 * 1000;
     cfg.on_color_trans_done = NULL;
     ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_spi(SPI2_HOST, &cfg, &slow), TAG, "LCD, to read");
+    cfg.spi_mode = 2;                       // the panel changes its answer at the rising edge: look at the falling one
+    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_spi(SPI2_HOST, &cfg, &sense), TAG, "LCD, to read");
 
     gpio_set_level(PIN_LCD_RST, 0);
     vTaskDelay(pdMS_TO_TICKS(20));
@@ -118,6 +126,7 @@ esp_err_t display_init(void)
     for (const uint8_t *p = panel_setup; p < panel_setup + sizeof panel_setup; p += 2 + p[1])
         ESP_RETURN_ON_ERROR(command(p[0], p + 2, p[1]), TAG, "setup");
     display_turn(false);
+    display_set_pal(false);
     ESP_RETURN_ON_ERROR(command(CMD_INVERT, NULL, 0), TAG, "invert");
     ESP_RETURN_ON_ERROR(command(CMD_SLEEP_OUT, NULL, 0), TAG, "wake");
     vTaskDelay(pdMS_TO_TICKS(120));
@@ -127,12 +136,12 @@ esp_err_t display_init(void)
 
 void display_turn(bool on)
 {
-    // Bits: 80 lines from the bottom, 40 columns from the right, 10 refreshed from the bottom, 08 blue first. The panel is mirrored
-    const uint8_t order = 0x48 ^ (on ? 0xd0 : 0);
+    // Bits: 80 lines from the bottom, 40 columns from the right, 10 refreshed from the bottom, 08 blue first
+    const uint8_t order = 0xd8 ^ (on ? 0xd0 : 0);
     command(CMD_ORDER, &order, 1);
 }
 
-// The view's left edge is the panel's bottom one: view (x, y) is the panel's column y, line 479 - x. px NULL: black
+// View (x, y) is column y, line 479 - x, as display_turn has the panel count them. px NULL: black
 static void send(const uint16_t *px, int stride, int x, int y, int w, int h)
 {
     if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > VIEW_W || y + h > VIEW_H) return;
@@ -173,11 +182,51 @@ void display_picture(const uint16_t *px, int stride, int x, int y, int w, int h)
 void display_black(int x, int y, int w, int h) { send(NULL, 0, x, y, w, h); }
 void display_copy_to(uint16_t *view) { copy = view; }
 
+void display_speed(int which)
+{
+    begin();
+    io = speeds[which % 3];
+    end();
+}
+
+void display_raw(uint8_t cmd, const uint8_t *data, int n, uint8_t *answer, int answers)
+{
+    begin();
+    esp_lcd_panel_io_tx_param(slow, cmd, data, n);
+    if (answers) esp_lcd_panel_io_rx_param(sense, -1, answer, answers);
+    end();
+}
+
+// Lines in all, with those not seen, and how long one takes: measured
+static volatile bool pal;
+static int all_lines(void) { return pal ? 480 + 33 : 480 + 34; }
+int display_period(void) { return pal ? 19990 : 16643; }
+
+void display_set_pal(bool on)
+{
+    pal = on;
+    const uint8_t unlock[2] = { 0xc3, 0x96 }, lock_again[2] = { 0x3c, 0x69 };
+    const uint8_t rate[2] = { on ? 0x90 : 0xb0, 0x10 }, blank[4] = { all_lines() - 482, 2, 0, 4 };
+    for (int i = 0; i < 2; i++) command(0xf0, &unlock[i], 1);
+    command(0xb1, rate, 2);
+    command(0xb5, blank, 4);
+    for (int i = 0; i < 2; i++) command(0xf0, &lock_again[i], 1);
+}
+
+int display_since(int x)
+{
+    const int line = display_scan_line();
+    if (line < 0) return 0;
+    const int lines = line - (LCD_H - 1 - x), all = all_lines();
+    return (lines < 0 ? lines + all : lines) * display_period() / all;
+}
+
 int display_scan_line(void)
 {
     uint8_t d[3] = { 0 };                       // one to throw away, then the line
     begin();
-    const esp_err_t err = esp_lcd_panel_io_rx_param(slow, CMD_SCAN_LINE, d, 3);
+    esp_lcd_panel_io_tx_param(slow, CMD_SCAN_LINE, NULL, 0);
+    const esp_err_t err = esp_lcd_panel_io_rx_param(sense, -1, d, 3);
     end();
-    return err == ESP_OK ? d[1] << 8 | d[2] : -1;
+    return err == ESP_OK ? (d[1] << 8 | d[2]) >> 7 : -1;
 }

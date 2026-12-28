@@ -8,7 +8,7 @@
 const setting_info_t settings_info[SETTINGS_COUNT] = {
     [SET_VOLUME] = { "volume", "Volume", ICON_SPEAKER, NULL, 11, 7 },
     [SET_BRIGHTNESS] = { "brightness", "Brightness", ICON_SUN, CHOICES("Low", "Medium", "High", "Full"), 2 },
-    [SET_PICTURE] = { "picture", "Picture", ICON_SCREEN, CHOICES("Sharp", "Large"), 0 },
+    [SET_PICTURE] = { "picture", "Picture", ICON_SCREEN, CHOICES("Sharp", "Large", "Zoom", "Full"), 0 },
     [SET_REGION] = { "region", "Region", ICON_GLOBE, CHOICES("By the game", "60 Hz", "50 Hz"), 0 },
     [SET_GUN] = { "gun", "Light gun by touch", ICON_GUN, CHOICES("Off", "On"), 0 },
     [SET_TURNED] = { "turned", "Turn the screen", ICON_TURN, CHOICES("Off", "On"), 0 },

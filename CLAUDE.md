@@ -1,16 +1,20 @@
 # nes-touch3 - working notes for Claude
 
 A **NES emulator** for a **Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5**: a small handheld with touch controls and real buttons.
-Set up 2026-12-27; the board comes on 2026-12-28. The emulator, menu and firmware are written; **nothing has run on the board yet**. General preferences, machines and workflow (branch + compare
+Set up 2026-12-27; runs on the board since 2026-12-28, at full speed. General preferences, machines and workflow (branch + compare
 link, commit only when asked, tell before flashing) are in `~/.claude/CLAUDE.md`.
 
 As for `md-touch4` and `zx-touch7`: **write it all ourselves**, other emulators and docs only for reference, no copied cores.
 Games are the user's own and are never committed. README screenshots: free homebrew only.
 
-## Board (from the schematic in `docs/waveshare/`, git-ignored; nothing measured yet)
-- ESP32-P4NRW32, 32 MB PSRAM, 16 MB flash. Its silicon may be rev 1.x or 3.x: **check first**, the firmware must be built for the right one.
+## Board (from the schematic in `docs/waveshare/`, git-ignored)
+- ESP32-P4NRW32, 32 MB PSRAM, 16 MB flash. The user's is **rev 3.2, on COM21** (`PORT=COM21` for the tools; COM16 is md-touch4's). Others are rev 1.x: a build of their own.
 - LCD ST7796, 320 x 480, ordinary SPI with **one data line, 80 MHz**: MOSI 20, SCLK 21, MISO 22, CS 23, DC 26, RST 27, backlight 28.
-  No TE pin. MISO is wired: perhaps the scan line can be read, to avoid tearing.
+  No TE pin, but MISO is wired and the chip can be read. What it took:
+  - SPI mode 3. The **first command after start-up is lost** (the clock only then goes to its resting level), so a NOP goes first.
+    Otherwise it stays at 18 bits a pixel: small repeated pictures
+  - Answers change at the rising edge: read with mode 2, 5 MHz. GSCAN (0x45): line number x 128, 0 to about 513, one line 32.4 us at 60 Hz
+  - Refresh: about 58 Hz as it comes. B1 = B0 10, B5 = 20 02 00 04: 16643 us (NES 16639). B1 = 90 10, B5 = 1F 02 00 04: 19990 us
 - Sums at 16 bits a pixel: whole screen 30.7 ms (32 a second); NES 256 x 240 at 1:1 12.3 ms, so 60 frames a second fit, not enlarged.
 - Touch FT6336 on I2C (SDA 7, SCL 8), RST 29, INT 50. AXP2101 power chip on the same bus (battery, charging); PWR_KEY 49.
 - Sound ES8311: MCLK 13, SCLK 12, LRCK 10, data out 9; amplifier NS4150B on 53: the same pins as md-touch4. Speaker 8 ohm 2 W, MX1.25.
@@ -25,17 +29,11 @@ boards) have one pin per switch and a common, for GND.
 - Free: 2, 3, 4, 5, 30, 31, 32, 33, 51, 52. Also 46-48, but they are on the SD card's supply. Not 34-36 (start-up, BOOT).
 - Needed: Up, Down, Left, Right, A, B, Select, Start and Menu, 9 in all. VBAT is on the header: keep it clear of button wires.
 
-## State (2026-12-27)
-Done, and tested on the PC only: CPU, PPU, APU, 124 mappers, menu, touch controls. The firmware builds for both chip revisions.
-
-First day with the board, in this order:
-- [ ] Chip revision (`esptool chip_id`), then `tools/idf.ps1 [rev1|rev3]`. They have build folders of their own. The PC tools take the port from `PORT` (COM16 is md-touch4's)
-- [ ] Display: colours (blue/red, inverted), mirrored or not (`display_turn`), 80 MHz clean. The view's left is the panel's bottom, a guess: the
-      setting "Turn the screen" turns it, picture and touch together
-- [ ] `tools/link.py scan`: does reading the scan line work, how many Hz, which way. Then tearing: the picture is sent in the panel's own
-      line order on purpose. Sent just behind the scan at 60 Hz it need not tear. Now nothing is synchronised
-- [ ] Touch (FT6336 expected), sound, card (GPIO45 low = on), battery percent, buttons (`link.py wire PIN`)
-- [ ] Speed: the log every 5 s, `tools/profile.py`. The pictures are in PSRAM, the NES's own memory in internal RAM
+## State (2026-12-28)
+On the board: picture, colours, touch, sound and card confirmed by the user, no tearing seen. All button pins react when pulled low
+(`link.py wire PIN`); no real switches yet. Battery percent: only tried without a battery. 7 to 11 ms a frame of 16.6
+(Bubble Bobble, Castlevania 3, Lifeforce, 1942; the longest single one 14.3, just after loading).
+The user wants Sharp as the default picture. Tests for the LCD: `link.py scan`, and `clock`, `raw`, `pattern` in `main/link.c`.
 
 Not done: VRC7's FM sound (Lagrange Point), Bandai's serial EEPROM saves, FDS, a second pad, expansion audio by ear, the VS System's own palettes.
 Unknown mappers: 6, 8, 17 (copiers), 43, 51, 53, 56, 57, 83, 90, 105, 114, 117, 120, 142, 160, 163, 182, 187, 188, 222, 243, 244, 251, 254.
@@ -45,9 +43,11 @@ If a new game cannot be used (unknown mapper), the one before is gone as well.
 - `components/cpu6502`: a template (hooks `CPU_READ`, `CPU_WRITE`, `CPU_EVENT`); every bus access at its cycle; interrupts polled one cycle early
 - `components/nes`: the PPU is drawn up to the present dot only when something looks or writes; `nes_schedule` says when something is due.
   Mappers count their interrupts lazily (`cart.clock`, `cart.irq_at`). A frame ends after line 240. `nes.h` is all that `main` needs
-- `main/machine.c`: core 1. A timer keeps the time, corrected a little by the length of the sound queue. Three pictures, so it never waits for the LCD
+- `main/machine.c`: core 1. A timer keeps the time. Three pictures, so it never waits for the LCD
 - `main/ui.c`: `show_task` sends a new picture (12.3 ms), then what is dirty in the layers (`gfx_take_dirty`) in pieces of 2.4 ms, so 60 Hz is kept.
-  "Large" is 384 x 315 by the PPA, about 40 a second at best
+  Bigger pictures (`shapes`: Large, Zoom, Full) by the PPA, 30 a second, only without touch controls
+- In step with the LCD: `in_step` tells how late the picture came behind the refresh, `keep_time` pulls the frame's length by it (some
+  0.1%). The sound rate follows, and also makes up for the I2S clock, 0.07% fast. Large ones wait, and begin just behind the refresh
 - `main/display.c`: turns the picture in stripes in internal RAM, one is sent while the next is made. CS is ours, by hand
 
 ## Tests (PC, Zig; results of 2026-12-27)

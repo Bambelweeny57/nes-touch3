@@ -69,15 +69,30 @@ static void change_game(void)
 
 static void on_tick(void *arg) { xSemaphoreGive(tick); }
 
-// Wait until the next frame is due. The timer and the sound have the same crystal; what little they still
-// differ is made up for by the length of the queue of sound
-static void keep_time(double *due)
+// The game goes as fast as the LCD refreshes, some 0.02% off the NES: then no picture tears, none is shown twice
+// and none is left out. The sound is made to fit: so many samples a frame that the queue keeps its length. That also
+// makes up for the sound chip's clock, which is 0.07% fast
+static volatile int late;
+static volatile bool late_known;
+
+void machine_in_step(int us) { late = us; late_known = true; }
+
+static void keep_time(double *due, double *period)
 {
-    enum { WANTED = 1200 };             // samples ahead: 25 ms
-    const double now = esp_timer_get_time();
-    double off = (audio_queued() - WANTED) / (double)WANTED;
+    enum { WANTED = 1600 };             // samples ahead, just after a frame's have been added: 33 ms
+    const double nominal = 1e6 / nes_hz(), now = esp_timer_get_time();
+    if (!*period) *period = nominal;
+    if (late_known) {
+        late_known = false;
+        *due -= late * 0.03;
+        *period -= late * 0.0003;
+        if (*period < nominal * 0.985) *period = nominal * 0.985;
+        if (*period > nominal * 1.015) *period = nominal * 1.015;
+    }
+    double off = (WANTED - audio_queued()) / (double)WANTED;
     off = off > 1 ? 1 : off < -1 ? -1 : off;
-    *due += 1e6 / nes_hz() * (1 + off * 0.002);
+    nes_sound_rate((int)(AUDIO_RATE * (*period / nominal) * (1 + off * 0.01) + 0.5));
+    *due += *period;
     if (*due < now - 30000 || *due > now + 100000) *due = now;      // too late to catch up, or just begun
     if (*due - now < 100) return;
     xSemaphoreTake(tick, 0);
@@ -112,13 +127,14 @@ const uint16_t *machine_picture(int ms, bool *new)
 
 static void machine_task(void *arg)
 {
-    double due = 0;
+    double due = 0, period = 0;
     uint32_t total = 0, longest = 0, frames = 0;
     int64_t from = 0;
     for (;;) {
         if (next.there) {
             audio_pause();
             change_game();
+            period = 0;
         }
         if (paused || !running) {
             asleep = true;
@@ -147,15 +163,15 @@ static void machine_task(void *arg)
         const uint32_t us = esp_timer_get_time() - t;
         picture_done();
         audio_write(nes.sound, nes.sound_n);
-        keep_time(&due);
+        keep_time(&due, &period);
 
         total += us;
         if (us > longest) longest = us;
         if (++frames == 300) {
             const double hz = frames * 1e6 / (double)(esp_timer_get_time() - from);
             snprintf(speed, sizeof speed, "%.2f Hz, CPU %d%%", hz, (int)(total / frames * nes_hz() / 1e4));
-            ESP_LOGI(TAG, "%.3f Hz; %lu us a frame, longest %lu; %d samples ahead, %lu sound gaps%s", hz, (unsigned long)(total / frames),
-                     (unsigned long)longest, audio_queued(), (unsigned long)audio_gaps(), nes.jammed ? "; the game has crashed" : "");
+            ESP_LOGI(TAG, "%.3f Hz; %lu us a frame, longest %lu; %d us late for the LCD; %d samples ahead, %lu sound gaps%s", hz, (unsigned long)(total / frames),
+                     (unsigned long)longest, late, audio_queued(), (unsigned long)audio_gaps(), nes.jammed ? "; the game has crashed" : "");
             total = longest = frames = 0;
         }
     }
@@ -177,6 +193,7 @@ const char *machine_insert(uint8_t *file, size_t size, const char *name, const c
 
 void machine_reset(void) { reset = true; }
 void machine_pause(bool on) { paused = on; }
+bool machine_pal(void) { return nes.pal; }
 const char *machine_speed(void) { return speed; }
 
 void machine_set_pad(uint32_t buttons)
