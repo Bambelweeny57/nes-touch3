@@ -45,6 +45,12 @@ Each button goes from its pin of the 2 x 16 header to GND (pins 3 and 31, for ex
 
 **Pin 12 is the battery's voltage**: keep button wires away from it. Pressing a button hides the touch controls; touching the screen brings them back. In the menu the cross moves, A or Start chooses, B goes back, Select jumps to the next letter in a list of games, and Menu opens and closes it. The pins have been tested on the board, but not yet with real switches.
 
+## A shell to print
+
+![The shell, drawn](docs/shell.png)
+
+A handheld with a cross, A, B, Select and Start, the battery and the speaker: see [case/](case/README.md). The test pieces have been printed and fit; the whole shell not yet.
+
 ## Building
 
 With ESP-IDF 6.1.1. The board is sold with two revisions of the ESP32-P4, which need different builds:
