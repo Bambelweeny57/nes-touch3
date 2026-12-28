@@ -25,7 +25,7 @@ typedef struct {
     menu_view_t view;
     gfx_t bar, page;                // MENU_W x MENU_BAR_H and MENU_W x MENU_PAGE_H
     bool sure;                      // RESET has been tapped once
-    int battery;                    // percent, or -1: there is none
+    int battery;                    // percent, or -1: there is none, so on USB power, or -2: not known yet
     bool charging;
     bool touching;
     int down;                       // the button under the finger since it went down, or -1

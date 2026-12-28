@@ -26,6 +26,8 @@ typedef enum { ALIGN_LEFT, ALIGN_CENTRE, ALIGN_RIGHT } align_t;
 #define ICON_RIGHT      "\x0e"
 #define ICON_UP         "\x0f"
 #define ICON_FOLDER     "\x10"
+#define ICON_BOLT       "\x11"
+#define ICON_USB        "\x12"
 
 void gfx_init(const uint8_t *font_bin, const uint8_t *logo_bin);    // main/font.bin, logo.bin (tools/font.py, logo.py)
 void gfx_fill(gfx_t *g, rect_t r, colour_t colour);

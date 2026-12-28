@@ -88,14 +88,27 @@ static void draw_bar_button(menu_t *m, int b)
     if (b == CONTROLS) gfx_glass(g, (rect_t){ r.x + r.w - 14, r.y + 6, 8, 8 }, 4, on ? &ON : &OFF);      // a lamp
 }
 
+// Under the logo: a battery filled to its level, a bolt over it while it charges, and the percentage;
+// without a battery the USB sign
 static void draw_battery(menu_t *m)
 {
-    char s[16];
-    const rect_t r = { MENU_W - LOGO_W - 6, 42, LOGO_W, 18 };
-    back(&m->bar, r);
+    enum { W = 30, H = 15, NUB = 3, GAP = 5 };
+    static const colour_t GREEN = 0x2cb04c, AMBER = 0xf0a020, DARK_GREEN = 0x168038;
+    gfx_t *g = &m->bar;
+    const rect_t r = { MENU_W - LOGO_W - 6, 41, LOGO_W, 20 };
+    back(g, r);
+    if (m->battery == -1) gfx_text(g, r, FONT_ICONS, ALIGN_CENTRE, DARK_GREEN, ICON_USB);
     if (m->battery < 0) return;
-    snprintf(s, sizeof s, "%d%%%s", m->battery, m->charging ? " +" : "");
-    gfx_text(&m->bar, r, FONT_SMALL, ALIGN_CENTRE, m->battery < 15 && !m->charging ? RED : INK, s);
+    char s[16];
+    snprintf(s, sizeof s, "%d%%", m->battery);
+    const int text = gfx_text_width(FONT_SMALL, s), x = r.x + (r.w - W - NUB - GAP - text) / 2, y = r.y + (r.h - H) / 2;
+    static const glass_t body = { INK, INK, INK, INK, INK, 0, TEXT };
+    gfx_glass(g, (rect_t){ x, y, W, H }, 3, &body);
+    gfx_fill(g, (rect_t){ x + W, y + 4, NUB - 1, H - 8 }, INK);
+    const int full = (m->battery * (W - 4) + 99) / 100;         // a little is left until it is 0
+    gfx_fill(g, (rect_t){ x + 2, y + 2, full, H - 4 }, m->battery <= 12 ? RED : m->battery <= 30 ? AMBER : GREEN);
+    if (m->charging) gfx_text(g, (rect_t){ x, y, W, H }, FONT_ICONS, ALIGN_CENTRE, TEXT, ICON_BOLT);
+    gfx_text(g, (rect_t){ x + W + NUB + GAP, r.y, text, r.h }, FONT_SMALL, ALIGN_LEFT, m->battery <= 12 && !m->charging ? RED : INK, s);
 }
 
 static void draw_bar(menu_t *m)
@@ -591,7 +604,7 @@ void menu_battery(menu_t *m, int percent, bool charging)
 
 void menu_init(menu_t *m, uint16_t *bar, uint16_t *page, files_t *files)
 {
-    *m = (menu_t){ .bar = { .px = bar, .w = MENU_W, .h = MENU_BAR_H }, .page = { .px = page, .w = MENU_W, .h = MENU_PAGE_H }, .down = -1, .focus = -1, .battery = -1, .files = files };
+    *m = (menu_t){ .bar = { .px = bar, .w = MENU_W, .h = MENU_BAR_H }, .page = { .px = page, .w = MENU_W, .h = MENU_PAGE_H }, .down = -1, .focus = -1, .battery = -2, .files = files };
     draw_bar(m);
     draw_settings(m);
 }

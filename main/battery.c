@@ -17,7 +17,9 @@ int battery_read(bool *charging)
 {
     uint8_t status[2], percent;
     *charging = false;
-    if (!dev || !read_reg(REG_STATUS, status, 2) || !(status[0] & 0x08) || !read_reg(REG_PERCENT, &percent, 1)) return -1;
+    if (!dev || !read_reg(REG_STATUS, status, 2)) return -2;
+    if (!(status[0] & 0x08)) return -1;
+    if (!read_reg(REG_PERCENT, &percent, 1)) return -2;
     *charging = (status[1] >> 5 & 3) == 1;
     return percent > 100 ? 100 : percent;
 }

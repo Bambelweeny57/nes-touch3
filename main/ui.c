@@ -304,7 +304,7 @@ static void now_and_then(void)          // every second
     }
     bool charging;
     const int percent = battery_read(&charging);
-    menu_battery(&menu, percent, charging);
+    if (percent != -2) menu_battery(&menu, percent, charging);      // no answer: what it was
 }
 
 // ---- The task
