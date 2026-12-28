@@ -5,4 +5,4 @@
 #include "esp_err.h"
 
 esp_err_t battery_init(i2c_master_bus_handle_t bus);
-int battery_read(bool *charging);       // percent, or -1: no battery, or no answer
+int battery_read(bool *charging);       // percent, or -1: no battery, so on USB power, or -2: no answer

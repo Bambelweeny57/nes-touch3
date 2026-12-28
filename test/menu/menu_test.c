@@ -105,6 +105,14 @@ int main(int argc, char **argv)
     check("a tap on the picture closes it", m.view, MENU_CLOSED);
     tap(BAR_X(1), 30);
     check("where the buttons will be: only opens it", m.view, MENU_BAR);
+    static const struct { int percent; bool charging; const char *name; } powers[] = {
+        { -1, false, "power_usb.ppm" }, { 100, false, "power_full.ppm" }, { 59, true, "power_charging.ppm" },
+        { 25, false, "power_amber.ppm" }, { 8, false, "power_red.ppm" }, { 5, true, "power_red_charging.ppm" },
+    };
+    for (unsigned i = 0; i < sizeof powers / sizeof *powers; i++) {
+        menu_battery(&m, powers[i].percent, powers[i].charging);
+        save_view(powers[i].name, 0, true);
+    }
     menu_battery(&m, 87, true);
     save_view("bar.ppm", 0, true);
     tap(BAR_X(1), 30);

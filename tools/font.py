@@ -129,7 +129,21 @@ def turn(d, s):                         # two arrows, half a turn
     d.polygon(s(10.5, 19.5, 0.5, 18.5, 4.4, 28.4), fill=255)
 
 
-ICONS = [play, pad, gear, reset, speaker, sun, screen, globe, gun, turn, gauge, tick, left, right, up, folder]     # 1, 2...: main/gfx.h
+def bolt(d, s):                         # small: it goes over the battery
+    d.polygon(s(18.5, 7, 10.5, 17.2, 15.4, 17.2, 13.5, 25, 21.5, 14.8, 16.6, 14.8), fill=255)
+
+
+def usb(d, s):                          # the trident, lying down; low enough for the line under the logo
+    d.ellipse(s(0.5, 12.5, 7.5, 19.5), fill=255)
+    d.line(s(4, 16, 26, 16), fill=255, width=int(2.4 * U))
+    d.polygon(s(25, 12.2, 31.5, 16, 25, 19.8), fill=255)
+    d.line(s(8.5, 16, 13, 9.5, 18, 9.5), fill=255, width=int(2.2 * U), joint="curve")
+    d.ellipse(s(16.5, 6.7, 22.1, 12.3), fill=255)
+    d.line(s(12.5, 16, 17, 22.5, 21, 22.5), fill=255, width=int(2.2 * U), joint="curve")
+    d.rectangle(s(19.5, 20, 24.5, 25), fill=255)
+
+
+ICONS = [play, pad, gear, reset, speaker, sun, screen, globe, gun, turn, gauge, tick, left, right, up, folder, bolt, usb]     # 1, 2...: main/gfx.h
 
 
 def pack(img):                          # 4 bits a pixel, the left one in the high half

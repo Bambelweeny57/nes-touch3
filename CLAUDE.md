@@ -31,7 +31,8 @@ boards) have one pin per switch and a common, for GND.
 
 ## State (2026-12-28)
 On the board: picture, colours, touch, sound and card confirmed by the user, no tearing seen. All button pins react when pulled low
-(`link.py wire PIN`); no real switches yet. Battery percent: only tried without a battery. 7 to 11 ms a frame of 16.6
+(`link.py wire PIN`); no real switches yet. Battery fitted and read right (AXP2101; the sign under the logo is as on
+the vgm-soundcard player: green, amber <= 30, red <= 12, a bolt, or USB without a battery). Charge current is the AXP2101's default, not set by us. 7 to 11 ms a frame of 16.6
 (Bubble Bobble, Castlevania 3, Lifeforce, 1942; the longest single one 14.3, just after loading).
 The user wants Sharp as the default picture. Tests for the LCD: `link.py scan`, and `clock`, `raw`, `pattern` in `main/link.c`.
 
