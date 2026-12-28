@@ -6,7 +6,7 @@
 typedef enum {
     SET_VOLUME,
     SET_BRIGHTNESS,
-    SET_PICTURE,                        // 0: sharp, pixel for pixel; 1: large, when there are no controls beside it
+    SET_PICTURE,                        // 0: sharp, pixel for pixel; others (shapes in ui.c): when there are no controls beside it
     SET_REGION,                         // nes_region_t, from the next game on
     SET_GUN,                            // a finger on the picture is a light gun
     SET_TURNED,                         // the board is held the other way up

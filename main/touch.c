@@ -46,7 +46,7 @@ static touch_point_t point(int id, int x, int y)    // from the panel's own colu
         x = LCD_W - 1 - x;
         y = LCD_H - 1 - y;
     }
-    return (touch_point_t){ .id = id, .x = LCD_H - 1 - y, .y = x };
+    return (touch_point_t){ .id = id, .x = y, .y = LCD_W - 1 - x };
 }
 
 int touch_read(touch_point_t *points)

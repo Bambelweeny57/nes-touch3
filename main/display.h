@@ -17,5 +17,12 @@ void display_picture(const uint16_t *px, int stride, int x, int y, int w, int h)
 void display_black(int x, int y, int w, int h);
 // A copy of all that is sent from now on, VIEW_W x VIEW_H; NULL: no more
 void display_copy_to(uint16_t *view);
-// Which line the panel is showing, as the chip tells it, or -1. Slow: 30 us or so
+void display_speed(int which);           // for tests: 0: 80 MHz, 1: 40, 2: 20
+void display_raw(uint8_t cmd, const uint8_t *data, int n, uint8_t *answer, int answers);    // for tests
+void display_set_pal(bool pal);         // refresh at 50 Hz instead of 60
+int display_period(void);               // from one refresh to the next, microseconds, about
+// How long ago the panel's refresh came by the view's column x (from the right, as display_picture sends), microseconds.
+// It overtakes what is being sent: what is begun after it has come by, and ends before it comes by again, does not tear
+int display_since(int x);
+// Which line the panel is showing, as the chip tells it, or -1. Takes 60 us
 int display_scan_line(void);

@@ -14,6 +14,9 @@ void machine_pause(bool on);
 void machine_set_pad(uint32_t buttons);         // PAD_ bits of nes.h
 void machine_set_gun(bool in, bool trigger, int x, int y);  // in: there is one. x, y: in the picture, -1: beside it
 void machine_save(void);                        // the battery memory to the card, if it has changed
+// The picture was late by so many microseconds for the LCD (or early: < 0). The game is drawn into step with it, slowly
+void machine_in_step(int late);
+bool machine_pal(void);
 const char *machine_speed(void);                // for the speed readout
 // The newest picture, NES_W x NES_H, RGB565: it stays as it is until the next call. new: not seen before.
 // Waits for one, but not longer than ms

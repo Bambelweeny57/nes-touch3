@@ -32,13 +32,19 @@
 #define ROUND(n)        (((n) + ALIGN - 1) & ~(ALIGN - 1))
 #define PICTURE_X       112                     // pixel for pixel, in the middle
 #define PICTURE_Y       40
-#define LARGE_W         384                     // as wide as on a television: 1.5 across, 1.3125 down
-#define LARGE_H         315
-#define LARGE_X         48
-#define LARGE_Y         2
 #define READOUT_W       240
 #define READOUT_H       24
 #define PIECE           12000                   // pixels, 2.4 ms: what may be sent beside a game's picture, 60 times a second
+
+// The setting "Picture": where it is, and which of its lines are seen. The PPA enlarges by 16ths. All but the first only
+// without controls beside them, and 30 times a second. A television hid the upper and lower 8 lines or so, too
+typedef struct { int x, y, w, h, from, lines, across, down; } shape_t;
+static const shape_t shapes[] = {
+    { PICTURE_X, PICTURE_Y, NES_W, NES_H, 0, NES_H, 16, 16 },       // Sharp
+    { 48, 2, 384, 315, 0, NES_H, 24, 21 },                          // Large: all of it, as wide as on a television
+    { 24, 0, 432, 319, 9, 222, 27, 23 },                            // Zoom: the same shape
+    { 0, 0, 480, 319, 9, 222, 30, 23 },                             // Full: a little too wide
+};
 
 extern const uint8_t font_bin[] asm("_binary_font_bin_start"), logo_bin[] asm("_binary_logo_bin_start");
 
@@ -88,21 +94,44 @@ static int send_layer(layer_t *l, int most, int top)
     return r.w * r.h;
 }
 
-static void send_picture(const uint16_t *px, bool large, int top)
+static int shape_now(void) { return controls_shown ? 0 : setting(SET_PICTURE); }
+
+static void send_picture(const uint16_t *px, const shape_t *p, int top)
 {
-    if (!large) {
-        const int cut = top > PICTURE_Y ? top - PICTURE_Y : 0;
-        display_picture(px + cut * NES_W, NES_W, PICTURE_X, PICTURE_Y + cut, NES_W, NES_H - cut);
+    const int cut = top > p->y ? top - p->y : 0;
+    if (p == shapes) {
+        display_picture(px + cut * NES_W, NES_W, p->x, p->y + cut, p->w, p->h - cut);
         return;
     }
     const ppa_srm_oper_config_t op = {
-        .in = { .buffer = px, .pic_w = NES_W, .pic_h = NES_H, .block_w = NES_W, .block_h = NES_H, .srm_cm = PPA_SRM_COLOR_MODE_RGB565 },
-        .out = { .buffer = large_px, .buffer_size = ROUND(LARGE_W * LARGE_H * 2), .pic_w = LARGE_W, .pic_h = LARGE_H, .srm_cm = PPA_SRM_COLOR_MODE_RGB565 },
-        .scale_x = (float)LARGE_W / NES_W, .scale_y = (float)LARGE_H / NES_H, .mode = PPA_TRANS_MODE_BLOCKING,
+        .in = { .buffer = px, .pic_w = NES_W, .pic_h = NES_H, .block_w = NES_W, .block_h = p->lines, .block_offset_y = p->from,
+                .srm_cm = PPA_SRM_COLOR_MODE_RGB565 },
+        .out = { .buffer = large_px, .buffer_size = ROUND(VIEW_W * VIEW_H * 2), .pic_w = VIEW_W, .pic_h = VIEW_H, .srm_cm = PPA_SRM_COLOR_MODE_RGB565 },
+        .scale_x = p->across / 16.0f, .scale_y = p->down / 16.0f, .mode = PPA_TRANS_MODE_BLOCKING,
     };
     if (ppa_do_scale_rotate_mirror(ppa, &op) != ESP_OK) return;
-    const int cut = top > LARGE_Y ? top - LARGE_Y : 0;
-    display_picture(large_px + cut * LARGE_W, LARGE_W, LARGE_X, LARGE_Y + cut, LARGE_W, LARGE_H - cut);
+    display_picture(large_px + cut * VIEW_W, VIEW_W, p->x, p->y + cut, p->w, p->h - cut);
+}
+
+// A picture pixel for pixel takes 12.3 ms. Begun 0 to 12 ms after the refresh has come by, it does not tear: the game is made
+// to come in the middle of that. The large ones take 24 to 31, half as fast as the refresh: they have to begin soon behind it,
+// every second time, and are done before it catches up from behind
+static const uint16_t *in_step(const uint16_t *px, const shape_t *p)
+{
+    const int period = display_period(), edge = p->x + p->w - 1;
+    int since = display_since(edge);
+    if (p == shapes) {
+        int late = since - 5000;
+        if (late > period / 2) late -= period;
+        machine_in_step(late);
+        return px;
+    }
+    const int room = period - p->w * 32 - 300;
+    if (since < room) return px;
+    if (period - since > 2000) vTaskDelay(pdMS_TO_TICKS((period - since) / 1000 - 1));
+    for (int i = 0; i < 60 && display_since(edge) >= room; i++) { }
+    bool newer;
+    return machine_picture(0, &newer);
 }
 
 static void show_task(void *arg)
@@ -116,7 +145,11 @@ static void show_task(void *arg)
         bool new;
         const uint16_t *px = machine_picture(10, &new);
         const menu_view_t view = menu.view;
-        const bool with_page = view > MENU_BAR, beside = controls_shown, large = setting(SET_PICTURE) && !beside, with_speed = setting(SET_SPEED);
+        static bool pal;
+        if (pal != machine_pal()) display_set_pal(pal = machine_pal());
+        const bool with_page = view > MENU_BAR, beside = controls_shown, with_speed = setting(SET_SPEED);
+        const int which = with_page || beside ? 0 : shape_now();
+        const shape_t *p = &shapes[which];
         if (picture_wanted) {
             memcpy(picture_wanted, px, NES_W * NES_H * 2);
             picture_wanted = NULL;
@@ -125,7 +158,7 @@ static void show_task(void *arg)
             display_copy_to(copying = lcd_wanted);
             was = -1;
         }
-        const int now = with_page | (view == MENU_BAR) << 1 | beside << 2 | large << 3 | with_speed << 4;
+        const int now = with_page | (view == MENU_BAR) << 1 | beside << 2 | with_speed << 3 | which << 4;
         const bool all_new = now != was || resend;
         if (all_new) {                          // something else is where: send all of it, black where there is nothing
             was = now;
@@ -141,18 +174,19 @@ static void show_task(void *arg)
             while (send_layer(&page, VIEW_W * VIEW_H, 0)) { }
         } else {
             if (top) while (send_layer(&bar, VIEW_W * VIEW_H, 0)) { }
-            if (new) send_picture(px, large, top);
+            if (new) px = in_step(px, p);
+            if (new) send_picture(px, p, top);
             if (all_new) {
-                const int x = large ? LARGE_X : PICTURE_X, y = large ? LARGE_Y : PICTURE_Y, w = large ? LARGE_W : NES_W, h = large ? LARGE_H : NES_H;
-                display_black(x, top, w, y - top);
-                display_black(x, y + h, w, VIEW_H - y - h);
+                display_black(p->x, top, p->w, p->y - top);
+                display_black(p->x, p->y + p->h, p->w, VIEW_H - p->y - p->h);
                 if (!beside) {
-                    display_black(0, top, x, VIEW_H - top);
-                    display_black(x + w, top, x, VIEW_H - top);
+                    display_black(0, top, p->x, VIEW_H - top);
+                    display_black(p->x + p->w, top, VIEW_W - p->x - p->w, VIEW_H - top);
                 }
             }
             int left = all_new ? VIEW_W * VIEW_H : PIECE;
             for (int i = 0; beside && i < 2; i++) left -= send_layer(&sides[i], left > 0 ? left : 1, top);
+            if (new && which) gfx_dirty(speed.g, whole(speed.g));       // the picture has gone over it
             if (with_speed) while (send_layer(&speed, VIEW_W * VIEW_H, top)) { }
         }
         if (copying) {
@@ -320,9 +354,10 @@ static uint32_t use_buttons(uint32_t down)
 // A finger on the picture as a light gun. false: beside the picture
 static bool aim(const touch_point_t *p)
 {
-    const bool large = setting(SET_PICTURE) && !controls_shown;
-    const int x = large ? (p->x - LARGE_X) * NES_W / LARGE_W : p->x - PICTURE_X, y = large ? (p->y - LARGE_Y) * NES_H / LARGE_H : p->y - PICTURE_Y;
-    if (p->x < (large ? LARGE_X : PICTURE_X) || x >= NES_W || p->y < (large ? 24 : PICTURE_Y) || y >= NES_H) return false;     // the top is for the menu
+    const int which = shape_now();
+    const shape_t *q = &shapes[which];
+    const int x = (p->x - q->x) * 16 / q->across, y = (p->y - q->y) * 16 / q->down + q->from;
+    if (p->x < q->x || x >= NES_W || p->y < (which ? 24 : q->y) || y >= NES_H) return false;     // the top is for the menu
     machine_set_gun(true, true, x, y);
     return true;
 }
@@ -342,6 +377,7 @@ static void ui_task(void *arg)
         }
         const bool gun = setting(SET_GUN);
         if (n > 0 && touch == NOBODY) {
+            ESP_LOGD(TAG, "touch at %d, %d", points[0].x, points[0].y);
             const bool closed = menu.view == MENU_CLOSED;
             if (closed && controls_shown && controls_want(&points[0])) touch = TO_PAD;
             else if (closed && gun && aim(&points[0])) touch = TO_GUN;
@@ -415,7 +451,7 @@ esp_err_t ui_init(i2c_master_bus_handle_t bus)
     files_t *files = heap_caps_calloc(1, sizeof *files, MALLOC_CAP_SPIRAM);
     for (int i = 0; i < 2; i++) panels[i] = (gfx_t){ .px = psram(PANEL_W * PANEL_H), .w = PANEL_W, .h = PANEL_H };
     readout = (gfx_t){ .px = psram(READOUT_W * READOUT_H), .w = READOUT_W, .h = READOUT_H };
-    large_px = psram(LARGE_W * LARGE_H);
+    large_px = psram(VIEW_W * VIEW_H);
     last_picture = psram(NES_W * NES_H);
     ESP_RETURN_ON_FALSE(bar && page && files && panels[0].px && panels[1].px && readout.px && large_px && last_picture, ESP_ERR_NO_MEM, TAG, "no PSRAM");
     const ppa_client_config_t srm = { .oper_type = PPA_OPERATION_SRM };

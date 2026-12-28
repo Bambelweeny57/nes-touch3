@@ -11,6 +11,9 @@
 //   run path               a game from the card
 //   set name value         a setting, by its name in the settings file
 //   reset
+//   clock n                the LCD's: 0: 80 MHz, 1: 40, 2: 20
+//   raw cmd n hex          to the LCD's chip, and n bytes of answer
+//   pattern [y]            each pixel tells its place
 //   scan                   how the LCD refreshes: a line of numbers, microseconds:line
 //   profile                where the game's core is, 20000 times (main/profile.h)
 // Anything wrong: @error why
@@ -166,6 +169,18 @@ static const char *command(const char *line)        // NULL: done, and answered
         ui_read_lcd(head + 2);
         send(buffer, VIEW_W * VIEW_H * 2 + 4);
         return NULL;
+    } else if (sscanf(line, "clock %d", &n) == 1) {
+        display_speed(n);
+    } else if (sscanf(line, "raw %x %d %n", &buttons, &n, &at) == 2 && at) {
+        static uint8_t d[64];
+        int k = 0;
+        for (const char *p = line + at; k < 64 && sscanf(p, "%2hhx", &d[k]) == 1; p += 2) k++;
+        display_raw(buttons, d, k, buffer, n);
+        if (n) { send(buffer, n); return NULL; }
+    } else if (!strncmp(line, "pattern", 7)) {      // each pixel tells its place: x, or y with "pattern y"
+        uint16_t *p = (uint16_t *)buffer;
+        for (int i = 0; i < VIEW_W * VIEW_H; i++) p[i] = line[7] ? i / VIEW_W : i % VIEW_W;
+        display_picture(p, VIEW_W, 0, 0, VIEW_W, VIEW_H);
     } else if (!strcmp(line, "scan")) {
         const int64_t t = esp_timer_get_time();
         size_t at = 0;

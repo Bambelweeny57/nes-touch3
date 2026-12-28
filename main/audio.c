@@ -10,7 +10,7 @@
 #define BUFFERS         12
 #define BUFFER_FRAMES   240         // 5 ms each: 60 ms in all
 #define SPARE           960         // queued ahead at the start: 20 ms
-#define LOW             480         // less than this left: run dry, or about to
+#define LOW             240         // less than this left: run dry, or about to
 
 static const char *TAG = "audio";
 static i2c_master_dev_handle_t codec;
