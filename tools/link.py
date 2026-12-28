@@ -16,6 +16,8 @@
     run PATH            a game from it
     set NAME VALUE      a setting, as in nes-touch3.cfg
     reset               the console's button
+    power               the power chip's registers, and the PWR button's pin
+    off                 save and switch off, as holding PWR does
     scan                how often the LCD refreshes, and which way
     wait SECONDS        and print the log meanwhile
 
@@ -169,8 +171,13 @@ def main():
             link.ask(f"set {args.pop(0)} {int(args.pop(0))}")
         elif what == "scan":
             scan(link.ask("scan", timeout=20).decode())
-        elif what == "reset":
-            link.ask("reset")
+        elif what == "power":
+            regs = link.ask("power", timeout=20)
+            for at in range(0, 256, 16):
+                print(f"{at:02x}: {regs[at:at + 16].hex(' ')}")
+            print("PWR button's pin:", regs[256])
+        elif what in ("reset", "off"):
+            link.ask(what)
         elif what == "wait":
             link.log(float(args.pop(0)))
         else:

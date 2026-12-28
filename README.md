@@ -22,6 +22,7 @@ The firmware is for a Waveshare [ESP32-P4-WIFI6-Touch-LCD-3.5](https://docs.wave
 - **Games from the SD card**: put `.nes` files in a folder `games`. Touch the picture for the menu.
 - **Real buttons**, if you wire them to the pin header: see below.
 - **Battery level** in the menu bar: green, amber from 30% and red from 12%, with a bolt while it charges. Without a battery it shows a USB sign.
+- **PWR button**: hold it for 1.5 seconds, until the screen goes dark, and let go: the game's battery save and the settings are written, then the board switches off. Hold it for half a second or more to switch on.
 - Battery saves, kept next to the game as `.sav`.
 - **Light gun** games: a finger on the picture is the shot (switch it on in the Settings).
 - VS System arcade games, with Select as the coin slot. Many show wrong colours, and some do not start.

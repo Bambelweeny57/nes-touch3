@@ -20,6 +20,7 @@
 #include "esp_check.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -53,7 +54,7 @@ static menu_t menu;
 static gfx_t panels[2], readout;
 static uint16_t *large_px, *last_picture;
 static ppa_client_handle_t ppa;
-static volatile bool controls_shown, resend;
+static volatile bool controls_shown, resend, off_wanted;
 static uint16_t *volatile lcd_wanted;
 static uint16_t *volatile picture_wanted;
 static touch_point_t tap;
@@ -362,6 +363,30 @@ static bool aim(const touch_point_t *p)
     return true;
 }
 
+static void switch_off(void)
+{
+    ESP_LOGI(TAG, "switching off");
+    machine_pause(true);
+    display_backlight(0);
+    vTaskDelay(pdMS_TO_TICKS(50));      // the frame it was in
+    machine_save();
+    save_settings();
+    while (battery_key()) vTaskDelay(pdMS_TO_TICKS(POLL_MS));   // still held, it might switch on again
+    vTaskDelay(pdMS_TO_TICKS(50));
+    battery_off();
+    ESP_LOGW(TAG, "still on");          // then stay dark until PWR is pressed, and start afresh
+    while (!battery_key()) vTaskDelay(pdMS_TO_TICKS(POLL_MS));
+    esp_restart();
+}
+
+static void watch_power_key(void)       // held for 1.5 seconds: off
+{
+    static int held = -1;               // -1: not up yet since the start, which it may have caused
+    if (!battery_key()) held = 0;
+    else if (held >= 0) held++;
+    if (held >= 1500 / POLL_MS || off_wanted) switch_off();
+}
+
 static void ui_task(void *arg)
 {
     enum { NOBODY, TO_MENU, TO_PAD, TO_GUN } touch = NOBODY;    // who has the fingers, until all are up
@@ -420,12 +445,14 @@ static void ui_task(void *arg)
             save_polls = 0;
             machine_save();
         }
+        watch_power_key();
         now_and_then();
         vTaskDelay(pdMS_TO_TICKS(POLL_MS));
     }
 }
 
 void ui_close_menu(void) { close_menu = true; }
+void ui_switch_off(void) { off_wanted = true; }
 
 void ui_tap(int x, int y, int ms)
 {

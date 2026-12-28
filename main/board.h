@@ -16,6 +16,7 @@
 #define PIN_I2C_SDA     7
 #define PIN_I2C_SCL     8
 #define PIN_TOUCH_RST   29
+#define PIN_POWER_KEY   49          // PWR, by a transistor
 
 #define PIN_I2S_MCLK    13
 #define PIN_I2S_BCLK    12
