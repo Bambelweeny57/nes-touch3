@@ -276,9 +276,14 @@ def back():
 
 
 def power_button():                                 # goes in from inside, before the display
-    y = H / 2
-    return fuse([mid(PWR_X, (30.8 + y + 0.8) / 2, 6.3, y + 0.8 - 30.8, SIDE_Z - 1.45, SIDE_Z + 1.45),
-                 mid(PWR_X, 31.55, 10.0, 1.5, SIDE_Z - 2.6, SIDE_Z + 2.4), mid(PWR_X, 29.4, 3.0, 3.0, SIDE_Z - 1.45, SIDE_Z + 1.45)])
+    # The switch is on the back of the board (-6.4), from 0.3 inside its edge: the leg that presses has to pass behind the board.
+    # The shoulders stop at the board's edge (27.25) after 1.2 mm: so it cannot fall in
+    out, leg, shoulder, wall = H / 2 + 1.8, 26.4, 28.45, H / 2 - WALL - 0.3
+    body = box(PWR_X - 3.3, PWR_X + 3.3, 30.8, out, SIDE_Z - 1.6, SIDE_Z + 1.6)
+    body = body.makeChamfer(0.4, [e for e in body.Edges if e.BoundBox.YMin > out - 0.01])      # printed on this end
+    pin = box(PWR_X - 1.5, PWR_X + 1.5, leg, 30.8, SIDE_Z - 1.45, -6.7)
+    pin = pin.makeChamfer(0.5, [e for e in pin.Edges if e.BoundBox.YMax < leg + 0.01 and e.BoundBox.ZMin > -6.71])     # the switch slides past
+    return fuse([body, pin, box(PWR_X - 5, PWR_X + 5, shoulder, wall, SIDE_Z - 2.6, SIDE_Z + 2.4)])
 
 
 def port_plate(usb):
@@ -352,8 +357,8 @@ def main():
     parts = {"front": grey, "front-black": black, "front-red": red, "back": back(), "cross": pad_cross(), "cross-plate": pad_plate(),
              "ab-plate": row_plate(AB), "select-start-plate": row_plate(SELECT_START), "power-button": power_button(),
              "port-plate": port_plate(False), "port-plate-usb": port_plate(True)}
-    face_down, on_edge, on_side = (V(0, 1, 0), 180), (V(0, 1, 0), 90), (V(1, 0, 0), 90)
-    turns = {"front": face_down, "front-black": face_down, "front-red": face_down, "port-plate": on_edge, "port-plate-usb": on_edge, "power-button": on_side}
+    face_down, on_edge, on_end = (V(0, 1, 0), 180), (V(0, 1, 0), 90), (V(1, 0, 0), -90)
+    turns = {"front": face_down, "front-black": face_down, "front-red": face_down, "port-plate": on_edge, "port-plate-usb": on_edge, "power-button": on_end}
     # The first thing to print: the cross and A and B, cut out of the front
     whole = shell.common(fuse([mid(*PAD, 41, 41, PAD_SW, 20), box(47.7, 93.3, -1.0, 17.0, ROUND_SW, 20)]))
     tests = {"test-cross-front": max(whole.Solids, key=lambda s: -s.BoundBox.XMin), "test-ab-front": max(whole.Solids, key=lambda s: s.BoundBox.XMax)}
@@ -389,6 +394,8 @@ def main():
                 box_ = pieces[a].common(pieces[b]).BoundBox
                 fail(a, "and", b, f"collide: {v:.2f} mm3 at x {box_.XMin:.1f} {box_.XMax:.1f} y {box_.YMin:.1f} {box_.YMax:.1f} z {box_.ZMin:.1f} {box_.ZMax:.1f}")
     theirs = waveshare()
+    pieces["power-button"] = parts["power-button"].copy()       # pushed out; and the real switch is 0.2 further in than theirs (the user)
+    pieces["power-button"].translate(V(0, 0.5, 0))
     for n, w in enumerate(theirs):
         b = w.BoundBox
         w = Part.makeBox(b.XLength, b.YLength, b.ZLength, V(b.XMin, b.YMin, b.ZMin)) if len(w.Faces) > 80 or b.DiagonalLength < 6 else w
