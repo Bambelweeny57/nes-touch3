@@ -32,17 +32,18 @@
 #define ALIGN           128                     // of pictures for the PPA: a cache line
 #define ROUND(n)        (((n) + ALIGN - 1) & ~(ALIGN - 1))
 #define PICTURE_X       112                     // pixel for pixel, in the middle
-#define PICTURE_Y       40
+#define EDGE            8                       // lines at the top and bottom that a television hid. Games leave rubbish there
+#define PICTURE_Y       (40 + EDGE)
 #define READOUT_W       240
 #define READOUT_H       24
 #define PIECE           12000                   // pixels, 2.4 ms: what may be sent beside a game's picture, 60 times a second
 
 // The setting "Picture": where it is, and which of its lines are seen. The PPA enlarges by 16ths. All but the first only
-// without controls beside them, and 30 times a second. A television hid the upper and lower 8 lines or so, too
+// without controls beside them, and 30 times a second
 typedef struct { int x, y, w, h, from, lines, across, down; } shape_t;
 static const shape_t shapes[] = {
-    { PICTURE_X, PICTURE_Y, NES_W, NES_H, 0, NES_H, 16, 16 },       // Sharp
-    { 48, 2, 384, 315, 0, NES_H, 24, 21 },                          // Large: all of it, as wide as on a television
+    { PICTURE_X, PICTURE_Y, NES_W, NES_H - 2 * EDGE, EDGE, NES_H - 2 * EDGE, 16, 16 },      // Sharp
+    { 40, 6, 400, 308, EDGE, NES_H - 2 * EDGE, 25, 22 },            // Large: all that a television showed, as wide as there
     { 24, 0, 432, 319, 9, 222, 27, 23 },                            // Zoom: the same shape
     { 0, 0, 480, 319, 9, 222, 30, 23 },                             // Full: a little too wide
 };
@@ -101,7 +102,7 @@ static void send_picture(const uint16_t *px, const shape_t *p, int top)
 {
     const int cut = top > p->y ? top - p->y : 0;
     if (p == shapes) {
-        display_picture(px + cut * NES_W, NES_W, p->x, p->y + cut, p->w, p->h - cut);
+        display_picture(px + (p->from + cut) * NES_W, NES_W, p->x, p->y + cut, p->w, p->h - cut);
         return;
     }
     const ppa_srm_oper_config_t op = {
@@ -358,7 +359,7 @@ static bool aim(const touch_point_t *p)
     const int which = shape_now();
     const shape_t *q = &shapes[which];
     const int x = (p->x - q->x) * 16 / q->across, y = (p->y - q->y) * 16 / q->down + q->from;
-    if (p->x < q->x || x >= NES_W || p->y < (which ? 24 : q->y) || y >= NES_H) return false;     // the top is for the menu
+    if (p->x < q->x || x >= NES_W || p->y < (which ? 24 : q->y) || y >= q->from + q->lines) return false;     // the top is for the menu
     machine_set_gun(true, true, x, y);
     return true;
 }
