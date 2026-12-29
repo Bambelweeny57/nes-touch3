@@ -2,22 +2,22 @@
 
 ![The shell, assembled](../docs/shell.png)
 
-A handheld of 190 x 70 x 25.5 mm for the display without its plastic back. So far only test pieces have been printed: start with those.
+A handheld of 190 x 70 x 25.5 mm for the display without its plastic back. It has been printed and fits together. Try the test pieces first: printers and parts differ.
 Made by [tools/case.py](../tools/case.py) (FreeCAD), where all the measurements are.
 
 ## What goes in
 
-- The display, with its plastic back taken off: the board and its four M2.5 pillars are then free
+- The display, with its plastic back taken off: the board and its four pillars are then free. **Keep the four screws**
 - 8 push buttons, 12 x 12 x 7.3 mm with four legs, 4 of them with round caps that go through a 12 mm hole and have a 13 mm brim
 - A battery of up to 52 x 33.8 x 6 mm, and a speaker of 16 x 11 x 4 mm
 - To close it: 8 pan head M3 machine screws, 12 to 16 mm long (14 or 16 fill the insert), and 8 M3 heat-set inserts, 4.2 mm across and 6 mm long (hole 3.8 mm)
   (`INSERT_HOLE` and `INSERT_L` for others)
 - For the switch plates: 8 M3 cutting screws with a pan head, 8 or 10 mm long
-- For the display: 4 machine screws M2.5 x 5 (6 at most)
+- For the display: the four M2 machine screws that held its plastic back
 - A USB-C socket for a panel, with four pads and a face plate of 19.9 x 6.6 mm, two M2.5 screws and nuts for it, and a USB-C plug to
   solder: the board's own sockets are inside
 
-**Not longer than 6 mm for the four screws of the display**: its pillars are only 5 mm deep, and the LCD is behind them.
+**No longer screws than those for the display**: the LCD is right behind its pillars. Screws that are too long press on it and upset the touch.
 
 ## Printing
 

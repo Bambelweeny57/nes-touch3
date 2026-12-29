@@ -56,15 +56,15 @@ If a new game cannot be used (unknown mapper), the one before is gone as well.
   0.1%). The sound rate follows, and also makes up for the I2S clock, 0.07% fast. Large ones wait, and begin just behind the refresh
 - `main/display.c`: turns the picture in stripes in internal RAM, one is sent while the next is made. CS is ours, by hand
 
-## Shell (`case/`, designed 2026-12-28; all test pieces printed and fit (the user), the whole not yet)
+## Shell (`case/`, designed 2026-12-28; all of it printed, and it fits together dry (the user); the buttons are not wired yet)
 - `tools/case.py` (freecadcmd) writes the STLs and checks for collisions; `WAVESHARE=ws.brep` also against their model (the `.stp` in
   "Mechanical Files" on their documentation page, saved as .brep). `tools/case_render.py` draws. Printer: Kobra S1, 8 colours of PLA+
-- As held: USB right, PWR and SD on top, header below. Display without its plastic back: glass 92.44 x 61, pillars M2.5 at 72 x 48.5,
-  thread only 5.25 deep with the LCD behind: M2.5 x 5 steel (6 at most) through 1.6 mm of printed post, not the user's brass spacers (6 mm thread)
+- As held: USB right, PWR and SD on top, header below. Display without its plastic back: glass 92.44 x 61, pillars at 72 x 48.5 with an **M2** thread (the user; not
+  M2.5), the LCD right behind: the screws of its plastic back go in, through 1.6 mm of printed post. Longer ones upset the touch
 - The user's parts: switches 12 x 12 x 4, stem 3.8 square to 7.3, brim (13 across) to 7.7 (from the test print, not 5.8), cap (12 mm hole) to 12; battery 52 x 33.8 x 6, 1200 mAh; speaker 16 x 11 x 4
 - Test prints: the cross is "spot on" (leave it). A and B: the caps' holes are right (12.2); pockets then made 1.9 deeper: fits (the user)
 - One cross on four switches without caps, rocking on a pivot. No Menu button: the user uses the touch screen for that
-- Screws: halves M3 pan head machine screws, 12 to 16 long (the user's countersunk ones are cutting screws), into heat-set inserts (the user's: 4.2 across, 6 long; hole 3.8: fits), plates M3 cutting screws, display M2.5
+- Screws: halves M3 pan head machine screws, 12 to 16 long (the user's countersunk ones are cutting screws), into heat-set inserts (the user's: 4.2 across, 6 long; hole 3.8: fits), plates M3 cutting screws, display M2 (its own)
 - PWR button: third try, after the user's prints: 1.8 out, leg to y 26.4 and thin, to pass behind the board; shoulders stop at the board's edge. Fits (the user)
 - USB: the user's 4 pad USB-C panel socket, face 19.9 x 6.6, and a plug to solder. Measured: face 1.6 thick, holes 16 apart. 9.4 x 3.8 assumed behind it. Its own screws, 7.3 long, with nuts. All fits; wired (V red, D- white, D+ green, G black suggested) and tested both ways up: data and charging
 
