@@ -41,12 +41,12 @@ SPLIT = -4.2                                        # front and back shell meet
 FLOOR, BACK = -19.2, -21.6                          # the back plate's two sides
 MEET = -11.6                                        # their screw posts meet
 # Screws. Halves: M3 pan head machine screws, 12 to 16 long, into inserts melted into the front's posts. Plates: M3 pan head
-# cutting screws, 8 or 10 long. Display: M2.5 machine screws, 5 or 6 long, NOT longer: the LCD is behind its pillars
+# cutting screws, 8 or 10 long. Display: the M2 screws of its plastic back, NOT longer: the LCD is behind its pillars
 INSERT_HOLE, INSERT_L = 3.8, 6.0                    # the user's inserts are 4.2 across, 6 long: the hole is a little less
 HEAD_DEEP = 2.6                                     # the halves' screw heads, into the back: 2.4 high at most
 POST = 3.5                                          # radius of the front's posts
 PILOT, FREE, HEAD = 1.25, 1.7, 3.1                  # radii for M3: cut into plastic, pass, pan head
-FREE_25, HEAD_25 = 1.45, 2.8                        # for M2.5
+FREE_25, HEAD_25 = 1.45, 2.8                        # for the USB socket's M2.5; the display's M2 pass too
 UNDER_HEAD = 1.6                                    # plastic under the display's screw heads: the rest of the screw holds
 INLAY = 0.6                                         # depth of the coloured parts
 
