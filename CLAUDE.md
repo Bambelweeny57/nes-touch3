@@ -65,7 +65,8 @@ If a new game cannot be used (unknown mapper), the one before is gone as well.
 - Test prints: the cross is "spot on" (leave it). A and B: the caps' holes are right (12.2); pockets then made 1.9 deeper: fits (the user)
 - One cross on four switches without caps, rocking on a pivot. No Menu button: the user uses the touch screen for that
 - Screws: halves M3 pan head machine screws, 12 to 16 long (the user's countersunk ones are cutting screws), into heat-set inserts (the user's: 4.2 across, 6 long; hole 3.8: fits), plates M3 cutting screws, display M2.5
-- USB: the user's 4 pad USB-C panel socket, face 19.9 x 6.6, and a plug to solder. Measured: face 1.6 thick, holes 16 apart. 9.4 x 3.8 assumed behind it. Its own screws, 7.3 long, with nuts. All fits
+- PWR button: third try, after the user's prints: 1.8 out, leg to y 26.4 and thin, to pass behind the board; shoulders stop at the board's edge. Fits (the user)
+- USB: the user's 4 pad USB-C panel socket, face 19.9 x 6.6, and a plug to solder. Measured: face 1.6 thick, holes 16 apart. 9.4 x 3.8 assumed behind it. Its own screws, 7.3 long, with nuts. All fits; wired (V red, D- white, D+ green, G black suggested) and tested both ways up: data and charging
 
 ## Tests (PC, Zig; results of 2026-12-27)
 - `test/cpu6502/run.py`: all 256 files pass (B is not compared, hung opcodes only partly)
