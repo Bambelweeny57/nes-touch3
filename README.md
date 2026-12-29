@@ -18,7 +18,7 @@ The firmware is for a Waveshare [ESP32-P4-WIFI6-Touch-LCD-3.5](https://docs.wave
 
 - The **6502**, the picture chip (PPU) and the sound chip (APU), for American and Japanese (60 Hz) and European (50 Hz) games.
 - **124 cartridge types** (iNES mappers), some with their extra sound channels.
-- The 256 x 240 picture pixel for pixel, between a touch cross and buttons. When you play with real buttons it can be larger, up to the full screen, at 30 pictures a second.
+- The picture pixel for pixel, without the 8 lines at the top and bottom that a television hid, between a touch cross and buttons. When you play with real buttons it can be larger, up to the full screen, at 30 pictures a second.
 - **Games from the SD card**: put `.nes` files in a folder `games`. Touch the picture for the menu.
 - **Real buttons**, if you wire them to the pin header: see below.
 - **Battery level** in the menu bar: green, amber from 30% and red from 12%, with a bolt while it charges. Without a battery it shows a USB sign.

@@ -50,6 +50,8 @@ If a new game cannot be used (unknown mapper), the one before is gone as well.
 - `main/machine.c`: core 1. A timer keeps the time. Three pictures, so it never waits for the LCD
 - `main/ui.c`: `show_task` sends a new picture (12.3 ms), then what is dirty in the layers (`gfx_take_dirty`) in pieces of 2.4 ms, so 60 Hz is kept.
   Bigger pictures (`shapes`: Large, Zoom, Full) by the PPA, 30 a second, only without touch controls
+- The upper and lower 8 lines are not shown (`EDGE` in `ui.c`): televisions hid them, and games leave rubbish there. TMNT scrolls to line -4,
+  so the NES draws the attribute table as tiles: right, not a fault (`ui_picture` still has all 240)
 - In step with the LCD: `in_step` tells how late the picture came behind the refresh, `keep_time` pulls the frame's length by it (some
   0.1%). The sound rate follows, and also makes up for the I2S clock, 0.07% fast. Large ones wait, and begin just behind the refresh
 - `main/display.c`: turns the picture in stripes in internal RAM, one is sent while the next is made. CS is ours, by hand
